@@ -9,6 +9,7 @@ Telegram alerts when your favorite Twitch streamers go live, with Twitch EventSu
 
 | Path            | What              | Stack    |
 | --------------- | ----------------- | -------- |
+| `apps/bot`      | Backend Bot       | .NET     |
 | `docs/adr`      | Decision records  | Markdown |
 | `docs/runbooks` | Manual procedures | Markdown |
 

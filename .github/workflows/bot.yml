@@ -1,0 +1,49 @@
+name: Bot Pipeline
+
+on:
+  pull_request:
+    paths:
+      - "apps/bot/**"
+      - "!apps/bot/**/*.md"
+      - ".github/workflows/bot.yml"
+      - ".github/workflows/lambda-package.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/bot/**"
+      - "!apps/bot/**/*.md"
+      - ".github/workflows/bot.yml"
+      - ".github/workflows/lambda-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build
+
+    uses: grabreu/workflows/.github/workflows/dotnet-build-sonar.yml@3bed9a375029af98c0ce89eee591a429dfbde30b
+    with:
+      working-directory: apps/bot
+      organization: grabreu
+      project-key: grabreu_live-ping_bot
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  package:
+    name: Package Lambda
+    if: github.ref == 'refs/heads/main'
+    needs: build
+
+    uses: ./.github/workflows/lambda-package.yml
+    with:
+      working-directory: apps/bot
+      project: src/LivePing.Bot
+      architecture: x86_64
+      artifact-name: lambda-bot

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/LivePing.Bot/LivePing.Bot.csproj" Id="2ca8240a-dc89-4c83-be4c-42c8b25dd938" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LivePing.Bot.Tests/LivePing.Bot.Tests.csproj" Id="fc65aa75-1f37-4eb4-a3e8-ec783a3db0b1" />
+  </Folder>
+</Solution>
