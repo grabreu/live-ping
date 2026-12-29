@@ -3,12 +3,12 @@ using Shouldly;
 
 namespace LivePing.Bot.Tests.Unit.Functions;
 
-public class HelloWorldFunctionTests
+public class GreetingFunctionTests
 {
     [Fact]
-    public void ReturnsHelloWorld()
+    public void GreetsTheGivenName()
     {
-        var result = HelloWorldFunction.FunctionHandler();
+        var result = GreetingFunction.FunctionHandler("World");
 
         result.ShouldBe("Hello World!");
     }
