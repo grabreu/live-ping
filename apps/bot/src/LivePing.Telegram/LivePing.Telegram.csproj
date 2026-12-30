@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LivePing.Common\LivePing.Common.csproj" />
+    <ProjectReference Include="..\LivePing.Subscriptions.Contracts\LivePing.Subscriptions.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
