@@ -19,4 +19,4 @@ dotnet outdated -u -vl Major
 
 ## Deploy
 
-A merge to `main` packages the Lambda as a zip and uploads it as a workflow artifact. The deploy to AWS is not built yet.
+A merge to `main` packages the Lambda as a zip and updates the code of each function in the deploy matrix of [`bot.yml`](../../.github/workflows/bot.yml). The functions and the deploy role are created by hand on AWS. The role ARN is the `AWS_ROLE_ARN` secret of the `prd` environment.

@@ -9,6 +9,11 @@ Docs: [`adr`](docs/adr), [`runbooks`](docs/runbooks).
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  ci[GitHub Actions] -->|OIDC, zip| greeting[Greeting<br/>.NET<br/>AWS Lambda]
+```
+
 | Component | Stack     | Path                   |
 | --------- | --------- | ---------------------- |
 | Bot       | .NET      | [`apps/bot`](apps/bot) |
