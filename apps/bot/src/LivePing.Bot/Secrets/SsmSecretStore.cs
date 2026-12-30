@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Amazon.SimpleSystemsManagement;
+using LivePing.Common.Secrets;
 
 namespace LivePing.Bot.Secrets;
 

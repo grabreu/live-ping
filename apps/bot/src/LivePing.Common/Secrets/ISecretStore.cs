@@ -1,4 +1,4 @@
-namespace LivePing.Bot.Secrets;
+namespace LivePing.Common.Secrets;
 
 public interface ISecretStore
 {
