@@ -73,7 +73,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws iam create-role --role-name live-ping-deploy-role --assume-role-policy-document "file://$env:TEMP\deploy-trust.json"
    ```
 
-5. Let it update the function code. Add the ARN of each new function to `Resource`:
+5. Let it update the function code and tag the function with the deployed commit. Add the ARN of each new function to `Resource`:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -83,7 +83,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": "lambda:UpdateFunctionCode",
+         "Action": ["lambda:UpdateFunctionCode", "lambda:TagResource"],
          "Resource": "arn:aws:lambda:us-east-2:${account}:function:live-ping-greeting"
        }
      ]
