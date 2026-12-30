@@ -40,9 +40,17 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws ssm put-parameter --name /live-ping/telegram/bot-token --type SecureString --value $token --region us-east-2
    ```
 
+### Subscriptions table
+
+5. Create the table of who follows which channel: partition key `streamer`, sort key `chatId`. It uses provisioned capacity, which the [free tier](https://aws.amazon.com/dynamodb/pricing/provisioned) covers up to 25 read and 25 write units:
+
+   ```powershell
+   aws dynamodb create-table --table-name live-ping-subscriptions --attribute-definitions AttributeName=streamer,AttributeType=S AttributeName=chatId,AttributeType=N --key-schema AttributeName=streamer,KeyType=HASH AttributeName=chatId,KeyType=RANGE --billing-mode PROVISIONED --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 --region us-east-2
+   ```
+
 ### Telegram function
 
-5. Create the execution role, which writes logs and reads those parameters:
+6. Create the execution role, which writes logs, reads those parameters and reads and writes the table:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -76,9 +84,22 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    }
    "@ | Set-Content -Path "$env:TEMP\telegram-policy.json" -Encoding ascii
    aws iam put-role-policy --role-name live-ping-telegram-role --policy-name read-telegram-secrets --policy-document "file://$env:TEMP\telegram-policy.json"
+   @"
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": ["dynamodb:PutItem", "dynamodb:Query"],
+         "Resource": "arn:aws:dynamodb:us-east-2:${account}:table/live-ping-subscriptions"
+       }
+     ]
+   }
+   "@ | Set-Content -Path "$env:TEMP\subscriptions-policy.json" -Encoding ascii
+   aws iam put-role-policy --role-name live-ping-telegram-role --policy-name write-subscriptions --policy-document "file://$env:TEMP\subscriptions-policy.json"
    ```
 
-6. Package the code and create the function. A new role can take a few seconds to be accepted; run it again if it fails for that reason:
+7. Package the code and create the function. A new role can take a few seconds to be accepted; run it again if it fails for that reason:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -91,7 +112,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 ### API Gateway
 
-7. Create the HTTP API with the `POST /telegram` route and let it invoke the function. The last command prints the webhook URL:
+8. Create the HTTP API with the `POST /telegram` route and let it invoke the function. The last command prints the webhook URL:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -105,7 +126,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 ### Deploy role
 
-8. Create the role that only the `prd` environment of this repository can assume:
+9. Create the role that only the `prd` environment of this repository can assume:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -130,7 +151,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws iam create-role --role-name live-ping-deploy-role --assume-role-policy-document "file://$env:TEMP\deploy-trust.json"
    ```
 
-9. Let it update the function code and tag the function with the deployed commit. Add the ARN of each new function to `Resource`:
+10. Let it update the function code and tag the function with the deployed commit. Add the ARN of each new function to `Resource`:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -151,7 +172,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 ### Deploy secret
 
-10. Before the first deploy, set the role the deploy job assumes, in the `prd` environment of the repository:
+11. Before the first deploy, set the role the deploy job assumes, in the `prd` environment of the repository:
 
    ```powershell
    gh secret set AWS_ROLE_ARN --env prd --body (aws iam get-role --role-name live-ping-deploy-role --query Role.Arn --output text)
@@ -159,7 +180,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 ### Webhook
 
-11. Register the webhook URL of step 7. Run it again only if the URL or the secret changes. The secret is sent back on every call in the `X-Telegram-Bot-Api-Secret-Token` header (1 to 256 characters: `A-Z`, `a-z`, `0-9`, `_`, `-`):
+12. Register the webhook URL of step 8. Run it again only if the URL or the secret changes. The secret is sent back on every call in the `X-Telegram-Bot-Api-Secret-Token` header (1 to 256 characters: `A-Z`, `a-z`, `0-9`, `_`, `-`):
 
    ```powershell
    $token = Read-Host "Bot token"
