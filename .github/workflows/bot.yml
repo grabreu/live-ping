@@ -7,6 +7,7 @@ on:
       - "!apps/bot/**/*.md"
       - ".github/workflows/bot.yml"
       - ".github/workflows/lambda-package.yml"
+      - ".github/workflows/lambda-deploy.yml"
   push:
     branches:
       - main
@@ -15,6 +16,7 @@ on:
       - "!apps/bot/**/*.md"
       - ".github/workflows/bot.yml"
       - ".github/workflows/lambda-package.yml"
+      - ".github/workflows/lambda-deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -47,3 +49,25 @@ jobs:
       project: src/LivePing.Bot
       architecture: x86_64
       artifact-name: lambda-bot
+
+  deploy:
+    name: Deploy prd (${{ matrix.function }})
+    needs: package
+
+    permissions:
+      id-token: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        function:
+          - live-ping-greeting
+
+    uses: ./.github/workflows/lambda-deploy.yml
+    with:
+      environment: prd
+      aws-region: us-east-2
+      function-name: ${{ matrix.function }}
+      artifact-name: lambda-bot
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
