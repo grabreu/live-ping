@@ -1,4 +1,5 @@
 using LivePing.Common.Secrets;
+using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Shouldly;
@@ -15,6 +16,7 @@ public class TelegramModuleTests
 
         using var provider = new ServiceCollection()
             .AddSingleton(secretStore)
+            .AddSingleton(Substitute.For<ISender>())
             .AddTelegramModule()
             .BuildServiceProvider();
 

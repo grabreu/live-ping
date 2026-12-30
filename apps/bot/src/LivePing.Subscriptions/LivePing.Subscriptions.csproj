@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.DynamoDBv2" />
+    <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" />
+  </ItemGroup>
+  
+  <ItemGroup>
+    <ProjectReference Include="..\LivePing.Subscriptions.Contracts\LivePing.Subscriptions.Contracts.csproj" />
+  </ItemGroup>
+  
+</Project>

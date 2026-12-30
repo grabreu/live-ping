@@ -1,8 +1,10 @@
+using LivePing.Subscriptions.Contracts;
+using Mediator;
 using Telegram.Bot.Types;
 
 namespace LivePing.Telegram.Commands;
 
-public sealed class TwitchCommand(ITelegramMessageSender messageSender) : ITelegramCommand
+public sealed class TwitchCommand(ITelegramMessageSender messageSender, ISender sender) : ITelegramCommand
 {
     public string Name => "twitch";
     public string Usage => "/twitch @canal start";
@@ -17,6 +19,8 @@ public sealed class TwitchCommand(ITelegramMessageSender messageSender) : ITeleg
         }
 
         var username = args[0][1..];
+
+        await sender.Send(new SubscribeToStreamerCommand(message.Chat.Id, username), cancellationToken);
 
         await messageSender.SendTextAsync(message.Chat.Id, $"Ok, vou avisar quando {username} entrar ao vivo.", cancellationToken);
     }

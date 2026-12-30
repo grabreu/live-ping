@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/Subscriptions Module/">
+    <Project Path="src/LivePing.Subscriptions.Contracts/LivePing.Subscriptions.Contracts.csproj" Id="a3c400f2-d099-4461-bdd3-8492085dd3ce" />
+    <Project Path="src/LivePing.Subscriptions/LivePing.Subscriptions.csproj" Id="cb8565a5-353c-4dd8-b1b8-38b60a9d77dc" />
+    <Project Path="tests/LivePing.Subscriptions.Tests/LivePing.Subscriptions.Tests.csproj" />
+  </Folder>
   <Folder Name="/Telegram Module/">
     <Project Path="src/LivePing.Telegram/LivePing.Telegram.csproj" Id="c4016434-d018-44f3-8686-9a406594acbb" />
     <Project Path="tests/LivePing.Telegram.Tests/LivePing.Telegram.Tests.csproj" Id="b7dca032-9dec-4523-934f-3ee9ca36e804" />

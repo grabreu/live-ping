@@ -16,6 +16,7 @@ flowchart LR
   gateway --> bot[Telegram webhook<br/>.NET<br/>AWS Lambda]
   bot -->|reply| telegram
   bot -->|secrets| ssm[(SSM Parameter Store)]
+  bot -->|subscriptions| dynamodb[(DynamoDB)]
   ci[GitHub Actions] -->|OIDC, zip| bot
 ```
 

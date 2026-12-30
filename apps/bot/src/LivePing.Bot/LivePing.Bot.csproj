@@ -6,11 +6,16 @@
     <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson" />
     <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" />
     <PackageReference Include="AWSSDK.SimpleSystemsManagement" />
+    <PackageReference Include="Mediator.SourceGenerator">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\LivePing.Common\LivePing.Common.csproj" />
+    <ProjectReference Include="..\LivePing.Subscriptions\LivePing.Subscriptions.csproj" />
     <ProjectReference Include="..\LivePing.Telegram\LivePing.Telegram.csproj" />
   </ItemGroup>
 
