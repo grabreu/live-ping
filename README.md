@@ -13,11 +13,15 @@ Docs: [`adr`](docs/adr), [`runbooks`](docs/runbooks).
 flowchart LR
   user((User)) <--> telegram[Telegram]
   telegram -->|webhook| gateway[API Gateway]
-  gateway --> bot[Telegram webhook<br/>.NET<br/>AWS Lambda]
-  bot -->|reply| telegram
-  bot -->|secrets| ssm[(SSM Parameter Store)]
-  bot -->|subscriptions| dynamodb[(DynamoDB)]
-  ci[GitHub Actions] -->|OIDC, zip| bot
+  twitch[Twitch] -->|EventSub webhook| gateway
+  gateway --> commands[Telegram webhook<br/>.NET<br/>AWS Lambda]
+  gateway --> events[Twitch webhook<br/>.NET<br/>AWS Lambda]
+  commands -->|reply| telegram
+  events -->|alert| telegram
+  commands -->|subscribe| dynamodb[(DynamoDB)]
+  events -->|query| dynamodb
+  commands & events -->|secrets| ssm[(SSM Parameter Store)]
+  ci[GitHub Actions] -->|OIDC, zip| commands & events
 ```
 
 | Component | Stack     | Path                   |

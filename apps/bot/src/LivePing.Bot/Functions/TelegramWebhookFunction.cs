@@ -12,9 +12,6 @@ namespace LivePing.Bot.Functions;
 
 public class TelegramWebhookFunction(ISecretStore secretStore, ITelegramUpdateDispatcher telegramUpdateDispatcher)
 {
-    private const string SecretHeader = "x-telegram-bot-api-secret-token";
-    private const string SecretParameter = "/live-ping/telegram/webhook-secret";
-
     public TelegramWebhookFunction()
         : this(
             BotServices.Provider.GetRequiredService<ISecretStore>(),
@@ -44,14 +41,14 @@ public class TelegramWebhookFunction(ISecretStore secretStore, ITelegramUpdateDi
     private async Task<bool> HasValidSecret(APIGatewayHttpApiV2ProxyRequest request)
     {
         string? provided = null;
-        request.Headers?.TryGetValue(SecretHeader, out provided);
+        request.Headers?.TryGetValue("x-telegram-bot-api-secret-token", out provided);
 
         if (provided is null)
         {
             return false;
         }
 
-        var expected = await secretStore.GetAsync(SecretParameter);
+        var expected = await secretStore.GetAsync("/live-ping/telegram/webhook-secret");
 
         return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(provided), Encoding.UTF8.GetBytes(expected));
     }

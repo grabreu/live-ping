@@ -12,6 +12,9 @@
     <Project Path="src/LivePing.Bot/LivePing.Bot.csproj" Id="2ca8240a-dc89-4c83-be4c-42c8b25dd938" />
     <Project Path="tests/LivePing.Bot.Tests/LivePing.Bot.Tests.csproj" Id="fc65aa75-1f37-4eb4-a3e8-ec783a3db0b1" />
   </Folder>
+  <Folder Name="/Twitch Module/">
+    <Project Path="src/LivePing.Twitch.Contracts/LivePing.Twitch.Contracts.csproj" />
+  </Folder>
   <Folder Name="/_Common/">
     <Project Path="src/LivePing.Common/LivePing.Common.csproj" Id="bba0d924-4555-4c76-a065-85cce01273af" />
   </Folder>
