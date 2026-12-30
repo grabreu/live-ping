@@ -14,7 +14,7 @@ public sealed class TwitchCommand(ITelegramMessageSender messageSender, ISender 
     {
         if (args.Length != 2 || !args[0].StartsWith('@') || args[0].Length == 1 || args[1] != "start")
         {
-            await messageSender.SendTextAsync(message.Chat.Id, "Qual canal? Envie assim:\n/twitch @gaules start", cancellationToken);
+            await messageSender.SendTextAsync(message.Chat.Id, "Qual canal? Envie assim:\n/twitch @streamer start", cancellationToken);
             return;
         }
 

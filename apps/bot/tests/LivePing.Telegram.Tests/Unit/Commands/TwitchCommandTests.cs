@@ -22,19 +22,19 @@ public class TwitchCommandTests
     {
         var message = new Message() { Chat = new Chat { Id = 42 } };
 
-        await _command.ExecuteAsync(message, ["@gaules", "start"], TestContext.Current.CancellationToken);
+        await _command.ExecuteAsync(message, ["@streamer", "start"], TestContext.Current.CancellationToken);
 
-        await _mediator.Received(1).Send(new SubscribeToStreamerCommand(42, "gaules"), Arg.Any<CancellationToken>());
-        await _sender.Received(1).SendTextAsync(42, "Ok, vou avisar quando gaules entrar ao vivo.", Arg.Any<CancellationToken>());
+        await _mediator.Received(1).Send(new SubscribeToStreamerCommand(42, "streamer"), Arg.Any<CancellationToken>());
+        await _sender.Received(1).SendTextAsync(42, "Ok, vou avisar quando streamer entrar ao vivo.", Arg.Any<CancellationToken>());
     }
 
     [Theory]
     [InlineData]
-    [InlineData("@gaules")]
+    [InlineData("@streamer")]
     [InlineData("@", "start")]
-    [InlineData("gaules", "start")]
-    [InlineData("@gaules", "stop")]
-    [InlineData("@gaules", "start", "now")]
+    [InlineData("streamer", "start")]
+    [InlineData("@streamer", "stop")]
+    [InlineData("@streamer", "start", "now")]
     public async Task AsksForTheChannelWhenTheCommandIsInvalid(params string[] args)
     {
         var message = new Message() { Chat = new Chat { Id = 42 } };
@@ -42,6 +42,6 @@ public class TwitchCommandTests
         await _command.ExecuteAsync(message, args, TestContext.Current.CancellationToken);
 
         await _mediator.DidNotReceive().Send(Arg.Any<SubscribeToStreamerCommand>(), Arg.Any<CancellationToken>());
-        await _sender.Received(1).SendTextAsync(42, "Qual canal? Envie assim:\n/twitch @gaules start", Arg.Any<CancellationToken>());
+        await _sender.Received(1).SendTextAsync(42, "Qual canal? Envie assim:\n/twitch @streamer start", Arg.Any<CancellationToken>());
     }
 }

@@ -28,7 +28,7 @@ public class CreateSubscriptionHandlerTests
 
         var handler = new CreateSubscriptionHandler(dynamoDb);
 
-        await handler.Handle(new CreateSubscriptionCommand(42, "Gaules"), TestContext.Current.CancellationToken);
+        await handler.Handle(new CreateSubscriptionCommand(42, "Streamer"), TestContext.Current.CancellationToken);
 
         var request = server.LogEntries.ShouldHaveSingleItem().RequestMessage.ShouldNotBeNull();
 
@@ -36,7 +36,7 @@ public class CreateSubscriptionHandlerTests
         body.RootElement.GetProperty("TableName").GetString().ShouldBe("live-ping-subscriptions");
 
         var item = body.RootElement.GetProperty("Item");
-        item.GetProperty("streamer").GetProperty("S").GetString().ShouldBe("gaules");
+        item.GetProperty("streamer").GetProperty("S").GetString().ShouldBe("streamer");
         item.GetProperty("chatId").GetProperty("N").GetString().ShouldBe("42");
     }
 }

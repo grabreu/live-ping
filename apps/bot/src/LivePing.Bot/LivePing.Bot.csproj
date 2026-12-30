@@ -17,6 +17,7 @@
     <ProjectReference Include="..\LivePing.Common\LivePing.Common.csproj" />
     <ProjectReference Include="..\LivePing.Subscriptions\LivePing.Subscriptions.csproj" />
     <ProjectReference Include="..\LivePing.Telegram\LivePing.Telegram.csproj" />
+    <ProjectReference Include="..\LivePing.Twitch.Contracts\LivePing.Twitch.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

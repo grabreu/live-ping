@@ -18,9 +18,9 @@ public class TelegramUpdateDispatcherTests
     }
 
     [Theory]
-    [InlineData("/twitch @gaules start")]
-    [InlineData("/TWITCH   @gaules  start")]
-    [InlineData("/twitch@grabreu_liveping_bot @gaules start")]
+    [InlineData("/twitch @streamer start")]
+    [InlineData("/TWITCH   @streamer  start")]
+    [InlineData("/twitch@grabreu_liveping_bot @streamer start")]
     public async Task RunsTheCommandWithItsArguments(string text)
     {
         var update = new Update() { Message = new Message { Chat = new Chat { Id = 42 }, Text = text } };
@@ -29,7 +29,7 @@ public class TelegramUpdateDispatcherTests
 
         await _command.Received(1).ExecuteAsync(
             update.Message!,
-            Arg.Is<string[]>(args => args.SequenceEqual(new[] { "@gaules", "start" })),
+            Arg.Is<string[]>(args => args.SequenceEqual(new[] { "@streamer", "start" })),
             Arg.Any<CancellationToken>());
     }
 
@@ -48,7 +48,7 @@ public class TelegramUpdateDispatcherTests
 
     [Theory]
     [InlineData("oi")]
-    [InlineData("/kick @gaules start")]
+    [InlineData("/kick @streamer start")]
     public async Task RepliesThatTheCommandIsUnknown(string text)
     {
         var update = new Update() { Message = new Message { Chat = new Chat { Id = 42 }, Text = text } };

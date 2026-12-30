@@ -10,15 +10,13 @@ namespace LivePing.Bot.Tests.Unit.Functions;
 
 public class TelegramWebhookFunctionTests
 {
-    private const string Secret = "webhook-secret";
-
     private readonly ISecretStore _secretStore = Substitute.For<ISecretStore>();
     private readonly ITelegramUpdateDispatcher _dispatcher = Substitute.For<ITelegramUpdateDispatcher>();
     private readonly TelegramWebhookFunction _function;
 
     public TelegramWebhookFunctionTests()
     {
-        _secretStore.GetAsync("/live-ping/telegram/webhook-secret").Returns(Secret);
+        _secretStore.GetAsync("/live-ping/telegram/webhook-secret").Returns("webhook-secret");
         _function = new TelegramWebhookFunction(_secretStore, _dispatcher);
     }
 
@@ -45,15 +43,15 @@ public class TelegramWebhookFunctionTests
     {
         var request = new APIGatewayHttpApiV2ProxyRequest()
         {
-            Headers = new Dictionary<string, string> { ["x-telegram-bot-api-secret-token"] = Secret },
-            Body = """{"update_id":1,"message":{"message_id":2,"date":0,"chat":{"id":42,"type":"private"},"text":"/twitch @gaules start"}}"""
+            Headers = new Dictionary<string, string> { ["x-telegram-bot-api-secret-token"] = "webhook-secret" },
+            Body = """{"update_id":1,"message":{"message_id":2,"date":0,"chat":{"id":42,"type":"private"},"text":"/twitch @streamer start"}}"""
         };
 
         var response = await _function.Handle(request);
 
         response.StatusCode.ShouldBe(200);
         await _dispatcher.Received(1).DispatchAsync(
-            Arg.Is<Update>(update => update.Message!.Id == 2 && update.Message.Chat.Id == 42 && update.Message.Text == "/twitch @gaules start"),
+            Arg.Is<Update>(update => update.Message!.Id == 2 && update.Message.Chat.Id == 42 && update.Message.Text == "/twitch @streamer start"),
             Arg.Any<CancellationToken>());
     }
 }
