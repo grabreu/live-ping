@@ -31,12 +31,12 @@ public class TwitchCommandTests
     [InlineData("gaules", "start")]
     [InlineData("@gaules", "stop")]
     [InlineData("@gaules", "start", "now")]
-    public async Task RepliesWithTheUsageForAnInvalidCommand(params string[] args)
+    public async Task AsksForTheChannelWhenTheCommandIsInvalid(params string[] args)
     {
         var message = new Message() { Chat = new Chat { Id = 42 } };
 
         await _command.ExecuteAsync(message, args, TestContext.Current.CancellationToken);
 
-        await _sender.Received(1).SendTextAsync(42, "Uso: /twitch @username start", Arg.Any<CancellationToken>());
+        await _sender.Received(1).SendTextAsync(42, "Qual canal? Envie assim:\n/twitch @gaules start", Arg.Any<CancellationToken>());
     }
 }
