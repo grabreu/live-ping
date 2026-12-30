@@ -44,7 +44,9 @@ jobs:
 
       - name: Update function code
         run: |
-          aws lambda update-function-code \
+          function_arn=$(aws lambda update-function-code \
             --function-name "$FUNCTION_NAME" \
             --zip-file fileb://lambda.zip \
-            --output json > /dev/null
+            --query FunctionArn \
+            --output text)
+          aws lambda tag-resource --resource "$function_arn" --tags "commit=$GITHUB_SHA"
