@@ -62,6 +62,7 @@ jobs:
       matrix:
         function:
           - live-ping-greeting
+          - live-ping-telegram
 
     uses: ./.github/workflows/lambda-deploy.yml
     with:
