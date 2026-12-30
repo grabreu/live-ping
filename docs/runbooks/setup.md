@@ -2,7 +2,7 @@
 
 > **Status:** draft
 
-Once, to take the project from nothing to a deployable bot on AWS. PowerShell, with `aws` and `gh` logged in, from the repository root. The GitHub environment `prd` must already exist.
+Once, to take the project from nothing to a deployable bot on AWS. PowerShell, with the .NET 10 SDK installed and `aws` and `gh` logged in, from the repository root. The GitHub environment `prd` must already exist.
 
 ## Steps
 
@@ -18,7 +18,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 2. In [@BotFather](https://t.me/BotFather), create the bot with `/newbot` (username `grabreu_liveping_bot`), then set its texts with `/setabouttext` and `/setdescription`. Keep the token out of the repository.
 
-3. Create the webhook secret, a random value that only AWS and Telegram know. Skip it if the parameter already exists:
+3. Create the webhook secret, a random value that only AWS and Telegram know:
 
    ```powershell
    $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -68,7 +68,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
      ]
    }
    "@ | Set-Content -Path "$env:TEMP\telegram-policy.json" -Encoding ascii
-   aws iam put-role-policy --role-name live-ping-telegram-role --policy-name read-webhook-secret --policy-document "file://$env:TEMP\telegram-policy.json"
+   aws iam put-role-policy --role-name live-ping-telegram-role --policy-name read-telegram-secrets --policy-document "file://$env:TEMP\telegram-policy.json"
    ```
 
 6. Package the code and create the function. A new role can take a few seconds to be accepted; run it again if it fails for that reason:
