@@ -14,11 +14,31 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com
    ```
 
-### Greeting function
+### Telegram bot
 
-2. Create the execution role, which only writes logs:
+2. In [@BotFather](https://t.me/BotFather), create the bot with `/newbot` (username `grabreu_liveping_bot`), then set its texts with `/setabouttext` and `/setdescription`. Keep the token out of the repository.
+
+3. Create the webhook secret, a random value that only AWS and Telegram know. Skip it if the parameter already exists:
 
    ```powershell
+   $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+   $secret = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+   aws ssm put-parameter --name /live-ping/telegram/webhook-secret --type SecureString --value $secret --region us-east-2
+   ```
+
+4. Store the bot token:
+
+   ```powershell
+   $token = Read-Host "Bot token"
+   aws ssm put-parameter --name /live-ping/telegram/bot-token --type SecureString --value $token --region us-east-2
+   ```
+
+### Telegram function
+
+5. Create the execution role, which writes logs and reads those parameters:
+
+   ```powershell
+   $account = aws sts get-caller-identity --query Account --output text
    @'
    {
      "Version": "2012-10-17",
@@ -31,35 +51,6 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
      ]
    }
    '@ | Set-Content -Path "$env:TEMP\lambda-trust.json" -Encoding ascii
-   aws iam create-role --role-name live-ping-greeting-role --assume-role-policy-document "file://$env:TEMP\lambda-trust.json"
-   aws iam attach-role-policy --role-name live-ping-greeting-role --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-   ```
-
-3. Package the code and create the function:
-
-   ```powershell
-   $account = aws sts get-caller-identity --query Account --output text
-   Push-Location apps/bot
-   dotnet tool restore
-   dotnet lambda package --project-location src/LivePing.Bot --configuration Release --function-architecture x86_64 --output-package "$env:TEMP\lambda.zip"
-   Pop-Location
-   aws lambda create-function --function-name live-ping-greeting --region us-east-2 --runtime dotnet10 --architectures x86_64 --memory-size 512 --timeout 15 --handler LivePing.Bot::LivePing.Bot.Modules.Greetings.Features.SayHelloFunction::Handle --role "arn:aws:iam::${account}:role/live-ping-greeting-role" --zip-file "fileb://$env:TEMP\lambda.zip"
-   ```
-
-### Telegram function
-
-4. Create the webhook secret, a random value that only AWS and Telegram know. Skip it if the parameter already exists:
-
-   ```powershell
-   $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-   $secret = -join ($bytes | ForEach-Object { $_.ToString("x2") })
-   aws ssm put-parameter --name /live-ping/telegram/webhook-secret --type SecureString --value $secret --region us-east-2
-   ```
-
-5. Create the execution role, which writes logs and reads that parameter. It reuses the trust file of step 2:
-
-   ```powershell
-   $account = aws sts get-caller-identity --query Account --output text
    aws iam create-role --role-name live-ping-telegram-role --assume-role-policy-document "file://$env:TEMP\lambda-trust.json"
    aws iam attach-role-policy --role-name live-ping-telegram-role --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
    @"
@@ -69,7 +60,10 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
        {
          "Effect": "Allow",
          "Action": "ssm:GetParameter",
-         "Resource": "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/telegram/webhook-secret"
+         "Resource": [
+           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/telegram/webhook-secret",
+           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/telegram/bot-token"
+         ]
        }
      ]
    }
@@ -77,11 +71,15 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws iam put-role-policy --role-name live-ping-telegram-role --policy-name read-webhook-secret --policy-document "file://$env:TEMP\telegram-policy.json"
    ```
 
-6. Create the function with the package of step 3. A new role can take a few seconds to be accepted; run it again if it fails for that reason:
+6. Package the code and create the function. A new role can take a few seconds to be accepted; run it again if it fails for that reason:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
-   aws lambda create-function --function-name live-ping-telegram --region us-east-2 --runtime dotnet10 --architectures x86_64 --memory-size 512 --timeout 15 --handler LivePing.Bot::LivePing.Bot.Modules.Telegram.Features.ReceiveMessageFunction::Handle --role "arn:aws:iam::${account}:role/live-ping-telegram-role" --zip-file "fileb://$env:TEMP\lambda.zip"
+   Push-Location apps/bot
+   dotnet tool restore
+   dotnet lambda package --project-location src/LivePing.Bot --configuration Release --function-architecture x86_64 --output-package "$env:TEMP\lambda.zip"
+   Pop-Location
+   aws lambda create-function --function-name live-ping-telegram --region us-east-2 --runtime dotnet10 --architectures x86_64 --memory-size 512 --timeout 15 --handler LivePing.Bot::LivePing.Bot.Functions.TelegramWebhookFunction::Handle --role "arn:aws:iam::${account}:role/live-ping-telegram-role" --zip-file "fileb://$env:TEMP\lambda.zip"
    ```
 
 ### API Gateway
@@ -136,10 +134,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
        {
          "Effect": "Allow",
          "Action": ["lambda:UpdateFunctionCode", "lambda:TagResource"],
-         "Resource": [
-           "arn:aws:lambda:us-east-2:${account}:function:live-ping-greeting",
-           "arn:aws:lambda:us-east-2:${account}:function:live-ping-telegram"
-         ]
+         "Resource": "arn:aws:lambda:us-east-2:${account}:function:live-ping-telegram"
        }
      ]
    }
@@ -155,11 +150,9 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    gh secret set AWS_ROLE_ARN --env prd --body (aws iam get-role --role-name live-ping-deploy-role --query Role.Arn --output text)
    ```
 
-### Telegram bot
+### Webhook
 
-11. In [@BotFather](https://t.me/BotFather), create the bot with `/newbot` (username `grabreu_liveping_bot`), then set its texts with `/setabouttext` and `/setdescription`. Keep the token out of the repository.
-
-12. Register the webhook URL of step 7. Run it again only if the URL or the secret changes. The secret is sent back on every call in the `X-Telegram-Bot-Api-Secret-Token` header (1 to 256 characters: `A-Z`, `a-z`, `0-9`, `_`, `-`):
+11. Register the webhook URL of step 7. Run it again only if the URL or the secret changes. The secret is sent back on every call in the `X-Telegram-Bot-Api-Secret-Token` header (1 to 256 characters: `A-Z`, `a-z`, `0-9`, `_`, `-`):
 
    ```powershell
    $token = Read-Host "Bot token"

@@ -1,5 +1,6 @@
 using Amazon.SimpleSystemsManagement;
 using LivePing.Bot.Secrets;
+using LivePing.Common.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LivePing.Bot;

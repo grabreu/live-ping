@@ -11,7 +11,12 @@ Docs: [`adr`](docs/adr), [`runbooks`](docs/runbooks).
 
 ```mermaid
 flowchart LR
-  ci[GitHub Actions] -->|OIDC, zip| greeting[Greeting<br/>.NET<br/>AWS Lambda]
+  user((User)) <--> telegram[Telegram]
+  telegram -->|webhook| gateway[API Gateway]
+  gateway --> bot[Telegram webhook<br/>.NET<br/>AWS Lambda]
+  bot -->|reply| telegram
+  bot -->|secrets| ssm[(SSM Parameter Store)]
+  ci[GitHub Actions] -->|OIDC, zip| bot
 ```
 
 | Component | Stack     | Path                   |

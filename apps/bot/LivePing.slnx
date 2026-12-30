@@ -1,12 +1,17 @@
 <Solution>
-  <Folder Name="/Solution Items/">
+  <Folder Name="/Telegram Module/">
+    <Project Path="src/LivePing.Telegram/LivePing.Telegram.csproj" Id="c4016434-d018-44f3-8686-9a406594acbb" />
+    <Project Path="tests/LivePing.Telegram.Tests/LivePing.Telegram.Tests.csproj" Id="b7dca032-9dec-4523-934f-3ee9ca36e804" />
+  </Folder>
+  <Folder Name="/_Host/">
+    <Project Path="src/LivePing.Bot/LivePing.Bot.csproj" Id="2ca8240a-dc89-4c83-be4c-42c8b25dd938" />
+    <Project Path="tests/LivePing.Bot.Tests/LivePing.Bot.Tests.csproj" Id="fc65aa75-1f37-4eb4-a3e8-ec783a3db0b1" />
+  </Folder>
+  <Folder Name="/_Common/">
+    <Project Path="src/LivePing.Common/LivePing.Common.csproj" Id="bba0d924-4555-4c76-a065-85cce01273af" />
+  </Folder>
+  <Folder Name="/__Solution Items/">
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
-  </Folder>
-  <Folder Name="/src/">
-    <Project Path="src/LivePing.Bot/LivePing.Bot.csproj" Id="2ca8240a-dc89-4c83-be4c-42c8b25dd938" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/LivePing.Bot.Tests/LivePing.Bot.Tests.csproj" Id="fc65aa75-1f37-4eb4-a3e8-ec783a3db0b1" />
   </Folder>
 </Solution>
