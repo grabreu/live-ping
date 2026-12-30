@@ -18,6 +18,13 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 2. In [@BotFather](https://t.me/BotFather), create the bot with `/newbot` (username `grabreu_liveping_bot`), then set its texts with `/setabouttext` and `/setdescription`. Keep the token out of the repository.
 
+   Send `/setcommands`, pick the bot and paste the command list, shown in the Telegram menu:
+
+   ```text
+   twitch - Avisar quando um canal da Twitch entrar ao vivo
+   help - Ver os comandos
+   ```
+
 3. Create the webhook secret, a random value that only AWS and Telegram know:
 
    ```powershell

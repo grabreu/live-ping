@@ -4,15 +4,15 @@ namespace LivePing.Telegram.Commands;
 
 public sealed class TwitchCommand(ITelegramMessageSender messageSender) : ITelegramCommand
 {
-    public const string Usage = "Uso: /twitch @username start";
-
     public string Name => "twitch";
+    public string Usage => "/twitch @canal start";
+    public string Description => "receber avisos de um canal da Twitch";
 
     public async Task ExecuteAsync(Message message, string[] args, CancellationToken cancellationToken)
     {
         if (args.Length != 2 || !args[0].StartsWith('@') || args[0].Length == 1 || args[1] != "start")
         {
-            await messageSender.SendTextAsync(message.Chat.Id, Usage, cancellationToken);
+            await messageSender.SendTextAsync(message.Chat.Id, "Qual canal? Envie assim:\n/twitch @gaules start", cancellationToken);
             return;
         }
 
