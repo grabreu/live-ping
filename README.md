@@ -18,9 +18,10 @@ flowchart LR
   gateway --> events[Twitch webhook<br/>.NET<br/>AWS Lambda]
   commands -->|reply| telegram
   events -->|alert| telegram
-  commands -->|subscribe| dynamodb[(DynamoDB)]
-  events -->|query| dynamodb
-  commands & events -->|secrets| ssm[(SSM Parameter Store)]
+  commands -->|create subscription| twitch
+  commands -->|save follow| dynamodb[(DynamoDB)]
+  events -->|find followers| dynamodb
+  commands & events -->|parameters| ssm[(SSM Parameter Store)]
   ci[GitHub Actions] -->|OIDC, zip| commands & events
 ```
 
