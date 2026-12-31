@@ -5,7 +5,16 @@
 
 Telegram alerts when your favorite Twitch streamers go live, with Twitch EventSub webhooks on AWS serverless.
 
+Bot: <https://t.me/grabreu_liveping_bot>
+
 Docs: [`adr`](docs/adr), [`architecture`](docs/architecture), [`runbooks`](docs/runbooks).
+
+Send it a command:
+
+```text
+/twitch @streamer start
+/twitch @streamer stop
+```
 
 ## Architecture
 
