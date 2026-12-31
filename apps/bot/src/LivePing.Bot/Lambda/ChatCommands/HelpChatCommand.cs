@@ -9,6 +9,9 @@ public sealed class HelpChatCommand(ITelegramSender telegramSender) : ITelegramC
 
         /twitch @streamer start
         Avisar quando um canal da Twitch entrar ao vivo
+
+        /twitch @streamer stop
+        Parar de avisar sobre esse canal
         """;
 
     public string Name => "help";

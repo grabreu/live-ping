@@ -3,6 +3,7 @@
 ## Behavior
 
 - **Follow:** `/twitch @streamer start` makes the chat follow a streamer. Following the same streamer twice changes nothing.
+- **Unfollow:** `/twitch @streamer stop` deletes the follow. The Twitch subscription stays, even without followers.
 - **One subscription per streamer:** the bot subscribes on Twitch once, and every chat that follows the streamer shares it.
 - **Alert:** when the stream starts, each chat that follows the streamer gets a message with a link to the channel. A chat that cannot be reached does not stop the others, and its alert is not sent again.
 - **Commands:** `/start` and `/help` reply with the list of commands. Unknown commands are ignored.

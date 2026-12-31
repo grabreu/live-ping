@@ -16,7 +16,7 @@ public class HelpChatCommandTests
 
         await telegramSender.Received(1).SendAsync(
             42,
-            Arg.Is<string>(text => text.Contains("/twitch @streamer start")),
+            Arg.Is<string>(text => text.Contains("/twitch @streamer start") && text.Contains("/twitch @streamer stop")),
             Arg.Any<CancellationToken>());
     }
 }
