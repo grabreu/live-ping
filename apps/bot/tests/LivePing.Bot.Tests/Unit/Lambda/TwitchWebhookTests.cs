@@ -2,7 +2,6 @@ using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.Core;
 using LivePing.Bot.Features;
 using LivePing.Bot.Infrastructure.Parameters;
-using LivePing.Bot.Infrastructure.Streaming;
 using LivePing.Bot.Lambda;
 using Mediator;
 using NSubstitute;
@@ -91,7 +90,7 @@ public class TwitchWebhookTests
 
         response.StatusCode.ShouldBe(204);
         await _sender.Received(1).Send(
-            new NotifyStreamerLiveCommand(StreamingPlatform.Twitch, "123", "Streamer", "https://www.twitch.tv/streamer"),
+            new NotifyStreamerLiveCommand("123", "Streamer", "https://www.twitch.tv/streamer"),
             Arg.Any<CancellationToken>());
     }
 

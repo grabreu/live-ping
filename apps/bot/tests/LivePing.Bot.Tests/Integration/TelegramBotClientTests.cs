@@ -9,7 +9,7 @@ using WireMock.Server;
 
 namespace LivePing.Bot.Tests.Integration;
 
-public class TelegramSenderTests
+public class TelegramBotClientTests
 {
     [Fact]
     public async Task SendsTheTextToTheChat()
@@ -24,9 +24,9 @@ public class TelegramSenderTests
         var parameterStore = Substitute.For<IParameterStore>();
         parameterStore.GetAsync("/live-ping/telegram/bot-token").Returns("123:abc");
 
-        var sender = new TelegramSender(client, parameterStore);
+        var telegramClient = new TelegramBotClient(client, parameterStore);
 
-        await sender.SendAsync(42, "hello", TestContext.Current.CancellationToken);
+        await telegramClient.SendMessageAsync(42, "hello", TestContext.Current.CancellationToken);
 
         var request = server.LogEntries.ShouldHaveSingleItem().RequestMessage.ShouldNotBeNull();
         using var body = JsonDocument.Parse(request.Body.ShouldNotBeNull());
@@ -47,9 +47,9 @@ public class TelegramSenderTests
         var parameterStore = Substitute.For<IParameterStore>();
         parameterStore.GetAsync("/live-ping/telegram/bot-token").Returns("123:abc");
 
-        var sender = new TelegramSender(client, parameterStore);
+        var telegramClient = new TelegramBotClient(client, parameterStore);
 
         await Should.ThrowAsync<HttpRequestException>(
-            () => sender.SendAsync(42, "hello", TestContext.Current.CancellationToken));
+            () => telegramClient.SendMessageAsync(42, "hello", TestContext.Current.CancellationToken));
     }
 }

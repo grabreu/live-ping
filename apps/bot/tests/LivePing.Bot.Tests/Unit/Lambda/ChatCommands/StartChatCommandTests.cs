@@ -9,11 +9,11 @@ public class StartChatCommandTests
     [Fact]
     public async Task RepliesWithTheHelpText()
     {
-        var telegramSender = Substitute.For<ITelegramSender>();
-        var command = new StartChatCommand(telegramSender);
+        var telegramClient = Substitute.For<ITelegramBotClient>();
+        var command = new StartChatCommand(telegramClient);
 
         await command.ExecuteAsync(42, [], TestContext.Current.CancellationToken);
 
-        await telegramSender.Received(1).SendAsync(42, HelpChatCommand.Text, Arg.Any<CancellationToken>());
+        await telegramClient.Received(1).SendMessageAsync(42, HelpChatCommand.Text, Arg.Any<CancellationToken>());
     }
 }
