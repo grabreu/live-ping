@@ -7,16 +7,18 @@ Humans: see [README.md](README.md).
 
 Telegram alerts when your favorite Twitch streamers go live, with Twitch EventSub webhooks on AWS serverless.
 
-| Path            | What              | Stack    |
-| --------------- | ----------------- | -------- |
-| `apps/bot`      | Backend Bot       | .NET     |
-| `docs/adr`      | Decision records  | Markdown |
-| `docs/runbooks` | Manual procedures | Markdown |
+| Path                | What                 | Stack    |
+| ------------------- | -------------------- | -------- |
+| `apps/bot`          | Backend Bot          | .NET     |
+| `docs/architecture` | Data model and flows | Markdown |
+| `docs/adr`          | Decision records     | Markdown |
+| `docs/runbooks`     | Manual procedures    | Markdown |
 
 ## Before you start
 
 1. Read the README of the area you are changing.
-2. Check `docs/adr` for decisions related to your change.
+2. Read `docs/architecture/overview.md` for the data model and flows.
+3. Check `docs/adr` for decisions related to your change.
 
 ## Ground rules
 
