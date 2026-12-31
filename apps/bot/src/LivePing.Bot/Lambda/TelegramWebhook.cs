@@ -2,7 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Amazon.Lambda.APIGatewayEvents;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
+using LivePing.Bot.Infrastructure.Telegram;
 using LivePing.Bot.Lambda.ChatCommands;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -51,7 +52,7 @@ public class TelegramWebhook(IParameterStore parameterStore, IEnumerable<ITelegr
             return false;
         }
 
-        var expected = await parameterStore.GetAsync("/live-ping/telegram/webhook-secret");
+        var expected = await parameterStore.GetAsync(TelegramParameters.WebhookSecret);
 
         return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(provided), Encoding.UTF8.GetBytes(expected));
     }

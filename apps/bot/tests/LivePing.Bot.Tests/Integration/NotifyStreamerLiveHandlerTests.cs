@@ -2,7 +2,6 @@ using System.Text.Json;
 using Amazon.DynamoDBv2;
 using Amazon.Runtime;
 using LivePing.Bot.Features;
-using LivePing.Bot.Infrastructure.Streaming;
 using LivePing.Bot.Infrastructure.Telegram;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -16,8 +15,8 @@ namespace LivePing.Bot.Tests.Integration;
 public sealed class NotifyStreamerLiveHandlerTests : IDisposable
 {
     private readonly WireMockServer _server = WireMockServer.Start();
-    private readonly ITelegramSender _telegramSender = Substitute.For<ITelegramSender>();
-    private readonly NotifyStreamerLiveCommand _command = new(StreamingPlatform.Twitch, "123", "Streamer", "https://www.twitch.tv/streamer");
+    private readonly ITelegramBotClient _telegramClient = Substitute.For<ITelegramBotClient>();
+    private readonly NotifyStreamerLiveCommand _command = new("123", "Streamer", "https://www.twitch.tv/streamer");
     private readonly AmazonDynamoDBClient _dynamoDb;
     private readonly NotifyStreamerLiveHandler _handler;
 
@@ -33,7 +32,7 @@ public sealed class NotifyStreamerLiveHandlerTests : IDisposable
             new BasicAWSCredentials("test", "test"),
             new AmazonDynamoDBConfig { ServiceURL = _server.Url, AuthenticationRegion = "us-east-2" });
 
-        _handler = new NotifyStreamerLiveHandler(_dynamoDb, _telegramSender);
+        _handler = new NotifyStreamerLiveHandler(_dynamoDb, _telegramClient);
     }
 
     [Fact]
@@ -41,8 +40,8 @@ public sealed class NotifyStreamerLiveHandlerTests : IDisposable
     {
         await _handler.Handle(_command, TestContext.Current.CancellationToken);
 
-        await _telegramSender.Received(1).SendAsync(42, "Streamer entrou ao vivo! https://www.twitch.tv/streamer", Arg.Any<CancellationToken>());
-        await _telegramSender.Received(1).SendAsync(43, "Streamer entrou ao vivo! https://www.twitch.tv/streamer", Arg.Any<CancellationToken>());
+        await _telegramClient.Received(1).SendMessageAsync(42, "Streamer entrou ao vivo! https://www.twitch.tv/streamer", Arg.Any<CancellationToken>());
+        await _telegramClient.Received(1).SendMessageAsync(43, "Streamer entrou ao vivo! https://www.twitch.tv/streamer", Arg.Any<CancellationToken>());
 
         var request = _server.LogEntries.ShouldHaveSingleItem().RequestMessage.ShouldNotBeNull();
         using var body = JsonDocument.Parse(request.Body.ShouldNotBeNull());
@@ -55,13 +54,13 @@ public sealed class NotifyStreamerLiveHandlerTests : IDisposable
     [InlineData(typeof(TaskCanceledException))]
     public async Task KeepsGoingWhenAChatCannotBeReached(Type exceptionType)
     {
-        _telegramSender
-            .SendAsync(42, Arg.Any<string>(), Arg.Any<CancellationToken>())
+        _telegramClient
+            .SendMessageAsync(42, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .ThrowsAsync((Exception)Activator.CreateInstance(exceptionType)!);
 
         await _handler.Handle(_command, TestContext.Current.CancellationToken);
 
-        await _telegramSender.Received(1).SendAsync(43, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _telegramClient.Received(1).SendMessageAsync(43, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     public void Dispose()

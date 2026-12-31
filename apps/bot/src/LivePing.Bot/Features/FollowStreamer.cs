@@ -1,7 +1,7 @@
 using System.Globalization;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
-using LivePing.Bot.Infrastructure.Streaming;
+using LivePing.Bot.Infrastructure.Twitch;
 using Mediator;
 
 namespace LivePing.Bot.Features;
@@ -12,32 +12,30 @@ public enum FollowStreamerResult
     NotFound
 }
 
-public sealed record FollowStreamerCommand(long ChatId, StreamingPlatform Platform, string StreamerName) : ICommand<FollowStreamerResult>;
+public sealed record FollowStreamerCommand(long ChatId, string StreamerName) : ICommand<FollowStreamerResult>;
 
-public sealed class FollowStreamerHandler(IEnumerable<IStreamingClient> streamingClients, IAmazonDynamoDB dynamoDb)
+public sealed class FollowStreamerHandler(ITwitchClient twitchClient, IAmazonDynamoDB dynamoDb)
     : ICommandHandler<FollowStreamerCommand, FollowStreamerResult>
 {
     public async ValueTask<FollowStreamerResult> Handle(FollowStreamerCommand command, CancellationToken cancellationToken)
     {
-        var client = streamingClients.Single(c => c.Platform == command.Platform);
-
-        var streamer = await client.FindStreamerAsync(command.StreamerName, cancellationToken);
+        var streamer = await twitchClient.FindUserAsync(command.StreamerName, cancellationToken);
 
         if (streamer is null)
         {
             return FollowStreamerResult.NotFound;
         }
 
-        await client.SubscribeAsync(streamer.Id, cancellationToken);
+        await twitchClient.SubscribeAsync(streamer.Id, cancellationToken);
 
         var request = new PutItemRequest
         {
             TableName = "live-ping-follows",
             Item = new()
             {
-                ["streamer"] = new($"{command.Platform}#{streamer.Id}"),
+                ["streamer"] = new($"Twitch#{streamer.Id}"),
                 ["chatId"] = new() { N = command.ChatId.ToString(CultureInfo.InvariantCulture) },
-                ["name"] = new(streamer.Name)
+                ["name"] = new(streamer.DisplayName)
             }
         };
 

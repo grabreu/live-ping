@@ -9,8 +9,6 @@
 - **Commands:** `/start` and `/help` reply with the list of commands. Unknown commands are ignored.
 - **Access:** both webhooks are public, and each call must carry the Telegram secret or a valid Twitch signature.
 
-The structure of the code is in [ADR 0003](../adr/0003-single-project-with-vertical-slices.md).
-
 ## Data Model
 
 A follow is one item in the `live-ping-follows` table.

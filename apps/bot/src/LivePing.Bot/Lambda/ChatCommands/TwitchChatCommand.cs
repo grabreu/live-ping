@@ -1,11 +1,10 @@
 using LivePing.Bot.Features;
-using LivePing.Bot.Infrastructure.Streaming;
 using LivePing.Bot.Infrastructure.Telegram;
 using Mediator;
 
 namespace LivePing.Bot.Lambda.ChatCommands;
 
-public sealed class TwitchChatCommand(ITelegramSender telegramSender, ISender sender) : ITelegramChatCommand
+public sealed class TwitchChatCommand(ITelegramBotClient telegramClient, ISender sender) : ITelegramChatCommand
 {
     private const string Usage = "Qual canal? Envie assim:\n/twitch @streamer start\n/twitch @streamer stop";
 
@@ -15,7 +14,7 @@ public sealed class TwitchChatCommand(ITelegramSender telegramSender, ISender se
     {
         if (args.Length != 2 || !args[0].StartsWith('@') || args[0].Length == 1)
         {
-            await telegramSender.SendAsync(chatId, Usage, cancellationToken);
+            await telegramClient.SendMessageAsync(chatId, Usage, cancellationToken);
             return;
         }
 
@@ -28,12 +27,12 @@ public sealed class TwitchChatCommand(ITelegramSender telegramSender, ISender se
             _ => Usage
         };
 
-        await telegramSender.SendAsync(chatId, reply, cancellationToken);
+        await telegramClient.SendMessageAsync(chatId, reply, cancellationToken);
     }
 
     private async Task<string> FollowAsync(long chatId, string name, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new FollowStreamerCommand(chatId, StreamingPlatform.Twitch, name), cancellationToken);
+        var result = await sender.Send(new FollowStreamerCommand(chatId, name), cancellationToken);
 
         return result == FollowStreamerResult.NotFound
             ? $"Não achei o canal {name} na Twitch."
@@ -42,7 +41,7 @@ public sealed class TwitchChatCommand(ITelegramSender telegramSender, ISender se
 
     private async Task<string> UnfollowAsync(long chatId, string name, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new UnfollowStreamerCommand(chatId, StreamingPlatform.Twitch, name), cancellationToken);
+        var result = await sender.Send(new UnfollowStreamerCommand(chatId, name), cancellationToken);
 
         return result switch
         {

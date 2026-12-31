@@ -2,7 +2,7 @@ using LivePing.Bot.Infrastructure.Telegram;
 
 namespace LivePing.Bot.Lambda.ChatCommands;
 
-public sealed class HelpChatCommand(ITelegramSender telegramSender) : ITelegramChatCommand
+public sealed class HelpChatCommand(ITelegramBotClient telegramClient) : ITelegramChatCommand
 {
     public const string Text = """
         Comandos:
@@ -18,6 +18,6 @@ public sealed class HelpChatCommand(ITelegramSender telegramSender) : ITelegramC
 
     public async Task ExecuteAsync(long chatId, string[] args, CancellationToken cancellationToken)
     {
-        await telegramSender.SendAsync(chatId, Text, cancellationToken);
+        await telegramClient.SendMessageAsync(chatId, Text, cancellationToken);
     }
 }

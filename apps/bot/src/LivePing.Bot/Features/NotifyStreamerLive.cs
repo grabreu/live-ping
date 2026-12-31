@@ -1,15 +1,14 @@
 using System.Globalization;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
-using LivePing.Bot.Infrastructure.Streaming;
 using LivePing.Bot.Infrastructure.Telegram;
 using Mediator;
 
 namespace LivePing.Bot.Features;
 
-public sealed record NotifyStreamerLiveCommand(StreamingPlatform Platform, string StreamerId, string StreamerName, string Url) : ICommand;
+public sealed record NotifyStreamerLiveCommand(string StreamerId, string StreamerName, string Url) : ICommand;
 
-public sealed class NotifyStreamerLiveHandler(IAmazonDynamoDB dynamoDb, ITelegramSender telegramSender)
+public sealed class NotifyStreamerLiveHandler(IAmazonDynamoDB dynamoDb, ITelegramBotClient telegramClient)
     : ICommandHandler<NotifyStreamerLiveCommand>
 {
     public async ValueTask<Unit> Handle(NotifyStreamerLiveCommand command, CancellationToken cancellationToken)
@@ -20,7 +19,7 @@ public sealed class NotifyStreamerLiveHandler(IAmazonDynamoDB dynamoDb, ITelegra
         {
             TableName = "live-ping-follows",
             KeyConditionExpression = "streamer = :streamer",
-            ExpressionAttributeValues = new() { [":streamer"] = new($"{command.Platform}#{command.StreamerId}") }
+            ExpressionAttributeValues = new() { [":streamer"] = new($"Twitch#{command.StreamerId}") }
         };
 
         await foreach (var page in dynamoDb.Paginators.Query(request).Responses.WithCancellation(cancellationToken))
@@ -40,7 +39,7 @@ public sealed class NotifyStreamerLiveHandler(IAmazonDynamoDB dynamoDb, ITelegra
     {
         try
         {
-            await telegramSender.SendAsync(chatId, text, cancellationToken);
+            await telegramClient.SendMessageAsync(chatId, text, cancellationToken);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {

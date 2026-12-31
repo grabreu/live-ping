@@ -5,8 +5,8 @@ using System.Text.Json.Serialization;
 using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.Core;
 using LivePing.Bot.Features;
-using LivePing.Bot.Infrastructure.Parameters;
-using LivePing.Bot.Infrastructure.Streaming;
+using LivePing.Bot.Infrastructure.Ssm;
+using LivePing.Bot.Infrastructure.Twitch;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -63,7 +63,7 @@ public class TwitchWebhook(IParameterStore parameterStore, ISender sender)
             return false;
         }
 
-        var secret = await parameterStore.GetAsync("/live-ping/twitch/webhook-secret");
+        var secret = await parameterStore.GetAsync(TwitchParameters.WebhookSecret);
         var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(messageId + timestamp + request.Body));
         var expected = $"sha256={Convert.ToHexStringLower(hash)}";
 
@@ -76,7 +76,6 @@ public class TwitchWebhook(IParameterStore parameterStore, ISender sender)
         {
             case "notification" when payload is { Subscription.Type: "stream.online", Broadcaster: { } broadcaster }:
                 var command = new NotifyStreamerLiveCommand(
-                    StreamingPlatform.Twitch,
                     broadcaster.BroadcasterUserId,
                     broadcaster.BroadcasterUserName,
                     $"https://www.twitch.tv/{broadcaster.BroadcasterUserLogin}");

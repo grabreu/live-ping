@@ -9,12 +9,12 @@ public class HelpChatCommandTests
     [Fact]
     public async Task RepliesWithTheCommands()
     {
-        var telegramSender = Substitute.For<ITelegramSender>();
-        var command = new HelpChatCommand(telegramSender);
+        var telegramClient = Substitute.For<ITelegramBotClient>();
+        var command = new HelpChatCommand(telegramClient);
 
         await command.ExecuteAsync(42, [], TestContext.Current.CancellationToken);
 
-        await telegramSender.Received(1).SendAsync(
+        await telegramClient.Received(1).SendMessageAsync(
             42,
             Arg.Is<string>(text => text.Contains("/twitch @streamer start") && text.Contains("/twitch @streamer stop")),
             Arg.Any<CancellationToken>());

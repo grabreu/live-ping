@@ -2,7 +2,7 @@ using System.Text.Json;
 using Amazon.DynamoDBv2;
 using Amazon.Runtime;
 using LivePing.Bot.Features;
-using LivePing.Bot.Infrastructure.Streaming;
+using LivePing.Bot.Infrastructure.Twitch;
 using NSubstitute;
 using Shouldly;
 using WireMock.RequestBuilders;
@@ -14,7 +14,7 @@ namespace LivePing.Bot.Tests.Integration;
 public sealed class UnfollowStreamerHandlerTests : IDisposable
 {
     private readonly WireMockServer _server = WireMockServer.Start();
-    private readonly IStreamingClient _streamingClient = Substitute.For<IStreamingClient>();
+    private readonly ITwitchClient _twitchClient = Substitute.For<ITwitchClient>();
     private readonly AmazonDynamoDBClient _dynamoDb;
     private readonly UnfollowStreamerHandler _handler;
 
@@ -24,18 +24,17 @@ public sealed class UnfollowStreamerHandlerTests : IDisposable
             new BasicAWSCredentials("test", "test"),
             new AmazonDynamoDBConfig { ServiceURL = _server.Url, AuthenticationRegion = "us-east-2" });
 
-        _streamingClient.Platform.Returns(StreamingPlatform.Twitch);
-        _handler = new UnfollowStreamerHandler([_streamingClient], _dynamoDb);
+        _handler = new UnfollowStreamerHandler(_twitchClient, _dynamoDb);
     }
 
     [Fact]
     public async Task DeletesTheFollowOfTheChat()
     {
         RespondToDeleteWith("""{"Attributes":{"streamer":{"S":"Twitch#123"},"chatId":{"N":"42"},"name":{"S":"Streamer"}}}""");
-        _streamingClient.FindStreamerAsync("streamer", Arg.Any<CancellationToken>()).Returns(new Streamer("123", "Streamer"));
+        _twitchClient.FindUserAsync("streamer", Arg.Any<CancellationToken>()).Returns(new TwitchUser("123", "streamer", "Streamer"));
 
         var result = await _handler.Handle(
-            new UnfollowStreamerCommand(42, StreamingPlatform.Twitch, "streamer"),
+            new UnfollowStreamerCommand(42, "streamer"),
             TestContext.Current.CancellationToken);
 
         result.ShouldBe(UnfollowStreamerResult.Unfollowed);
@@ -54,10 +53,10 @@ public sealed class UnfollowStreamerHandlerTests : IDisposable
     public async Task ReportsThatTheChatWasNotFollowing()
     {
         RespondToDeleteWith("{}");
-        _streamingClient.FindStreamerAsync("streamer", Arg.Any<CancellationToken>()).Returns(new Streamer("123", "Streamer"));
+        _twitchClient.FindUserAsync("streamer", Arg.Any<CancellationToken>()).Returns(new TwitchUser("123", "streamer", "Streamer"));
 
         var result = await _handler.Handle(
-            new UnfollowStreamerCommand(42, StreamingPlatform.Twitch, "streamer"),
+            new UnfollowStreamerCommand(42, "streamer"),
             TestContext.Current.CancellationToken);
 
         result.ShouldBe(UnfollowStreamerResult.NotFollowing);
@@ -66,10 +65,10 @@ public sealed class UnfollowStreamerHandlerTests : IDisposable
     [Fact]
     public async Task DeletesNothingWhenTheStreamerDoesNotExist()
     {
-        _streamingClient.FindStreamerAsync("nobody", Arg.Any<CancellationToken>()).Returns((Streamer?)null);
+        _twitchClient.FindUserAsync("nobody", Arg.Any<CancellationToken>()).Returns((TwitchUser?)null);
 
         var result = await _handler.Handle(
-            new UnfollowStreamerCommand(42, StreamingPlatform.Twitch, "nobody"),
+            new UnfollowStreamerCommand(42, "nobody"),
             TestContext.Current.CancellationToken);
 
         result.ShouldBe(UnfollowStreamerResult.NotFound);

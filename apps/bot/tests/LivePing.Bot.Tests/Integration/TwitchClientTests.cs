@@ -1,6 +1,6 @@
 using System.Text.Json;
-using LivePing.Bot.Infrastructure.Parameters;
-using LivePing.Bot.Infrastructure.Streaming;
+using LivePing.Bot.Infrastructure.Ssm;
+using LivePing.Bot.Infrastructure.Twitch;
 using NSubstitute;
 using Shouldly;
 using WireMock.RequestBuilders;
@@ -12,6 +12,7 @@ namespace LivePing.Bot.Tests.Integration;
 public sealed class TwitchClientTests : IDisposable
 {
     private readonly WireMockServer _server = WireMockServer.Start();
+    private readonly HttpClient _authHttpClient;
     private readonly HttpClient _httpClient;
     private readonly TwitchClient _client;
 
@@ -27,12 +28,17 @@ public sealed class TwitchClientTests : IDisposable
         parameterStore.GetAsync("/live-ping/twitch/webhook-callback").Returns("https://example.com/twitch");
         parameterStore.GetAsync("/live-ping/twitch/webhook-secret").Returns("webhook-secret");
 
-        _httpClient = new HttpClient(new RedirectHandler(new Uri(_server.Url!))) { BaseAddress = new Uri("https://api.twitch.tv/helix/") };
+        _authHttpClient = new HttpClient { BaseAddress = new Uri(_server.Url!) };
+        var authHandler = new TwitchAuthHandler(new TwitchAuthProvider(_authHttpClient, parameterStore), parameterStore)
+        {
+            InnerHandler = new HttpClientHandler()
+        };
+        _httpClient = new HttpClient(authHandler) { BaseAddress = new Uri($"{_server.Url}/helix/") };
         _client = new TwitchClient(_httpClient, parameterStore);
     }
 
     [Fact]
-    public async Task FindsTheStreamerByName()
+    public async Task FindsTheUserByLogin()
     {
         _server
             .Given(Request.Create()
@@ -43,9 +49,9 @@ public sealed class TwitchClientTests : IDisposable
                 .UsingGet())
             .RespondWith(Response.Create().WithBody("""{"data":[{"id":"123","login":"streamer","display_name":"Streamer"}]}"""));
 
-        var streamer = await _client.FindStreamerAsync("streamer", TestContext.Current.CancellationToken);
+        var user = await _client.FindUserAsync("streamer", TestContext.Current.CancellationToken);
 
-        streamer.ShouldBe(new Streamer("123", "Streamer"));
+        user.ShouldBe(new TwitchUser("123", "streamer", "Streamer"));
     }
 
     [Theory]
@@ -57,9 +63,9 @@ public sealed class TwitchClientTests : IDisposable
             .Given(Request.Create().WithPath("/helix/users").UsingGet())
             .RespondWith(Response.Create().WithStatusCode(statusCode).WithBody(body));
 
-        var streamer = await _client.FindStreamerAsync("nobody", TestContext.Current.CancellationToken);
+        var user = await _client.FindUserAsync("nobody", TestContext.Current.CancellationToken);
 
-        streamer.ShouldBeNull();
+        user.ShouldBeNull();
     }
 
     [Theory]
@@ -109,20 +115,33 @@ public sealed class TwitchClientTests : IDisposable
         _server.LogEntries.Count(entry => entry.RequestMessage?.Path == "/oauth2/token").ShouldBe(1);
     }
 
-    public void Dispose()
+    [Fact]
+    public async Task RequestsANewAccessTokenWhenTwitchRefusesTheCurrentOne()
     {
-        _httpClient.Dispose();
-        _server.Dispose();
+        _server
+            .Given(Request.Create().WithPath("/helix/eventsub/subscriptions").UsingPost())
+            .InScenario("refused token")
+            .WillSetStateTo("renewed")
+            .RespondWith(Response.Create().WithStatusCode(401));
+        _server
+            .Given(Request.Create().WithPath("/helix/eventsub/subscriptions").UsingPost())
+            .InScenario("refused token")
+            .WhenStateIs("renewed")
+            .RespondWith(Response.Create().WithStatusCode(202));
+
+        await _client.SubscribeAsync("123", TestContext.Current.CancellationToken);
+
+        _server.LogEntries.Count(entry => entry.RequestMessage?.Path == "/oauth2/token").ShouldBe(2);
+
+        var requests = _server.LogEntries.Where(entry => entry.RequestMessage?.Path == "/helix/eventsub/subscriptions").ToList();
+        requests.Count.ShouldBe(2);
+        requests[1].RequestMessage!.Body.ShouldBe(requests[0].RequestMessage!.Body);
     }
 
-    // The client calls two Twitch hosts, so every request is sent to the fake server instead.
-    private sealed class RedirectHandler(Uri server) : DelegatingHandler(new HttpClientHandler())
+    public void Dispose()
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            request.RequestUri = new Uri(server, request.RequestUri!.PathAndQuery);
-
-            return base.SendAsync(request, cancellationToken);
-        }
+        _authHttpClient.Dispose();
+        _httpClient.Dispose();
+        _server.Dispose();
     }
 }

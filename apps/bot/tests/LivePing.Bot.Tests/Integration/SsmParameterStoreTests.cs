@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Amazon.Runtime;
 using Amazon.SimpleSystemsManagement;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 using Shouldly;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
