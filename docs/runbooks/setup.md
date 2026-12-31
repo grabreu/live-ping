@@ -113,7 +113,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": "dynamodb:PutItem",
+         "Action": ["dynamodb:PutItem", "dynamodb:DeleteItem"],
          "Resource": "arn:aws:dynamodb:us-east-2:${account}:table/live-ping-follows"
        }
      ]
