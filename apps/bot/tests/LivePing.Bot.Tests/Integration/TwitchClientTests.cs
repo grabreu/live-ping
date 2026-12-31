@@ -1,5 +1,5 @@
 using System.Text.Json;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 using LivePing.Bot.Infrastructure.Twitch;
 using NSubstitute;
 using Shouldly;

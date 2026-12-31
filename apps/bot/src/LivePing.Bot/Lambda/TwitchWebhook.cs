@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.Core;
 using LivePing.Bot.Features;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 using LivePing.Bot.Infrastructure.Twitch;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;

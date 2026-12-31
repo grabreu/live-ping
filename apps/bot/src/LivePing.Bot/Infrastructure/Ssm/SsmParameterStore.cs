@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Amazon.SimpleSystemsManagement;
 
-namespace LivePing.Bot.Infrastructure.Parameters;
+namespace LivePing.Bot.Infrastructure.Ssm;
 
 public sealed class SsmParameterStore(IAmazonSimpleSystemsManagement ssm) : IParameterStore
 {

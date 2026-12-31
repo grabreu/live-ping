@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 
 namespace LivePing.Bot.Infrastructure.Telegram;
 

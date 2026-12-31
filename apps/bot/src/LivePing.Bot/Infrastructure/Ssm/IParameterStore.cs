@@ -1,4 +1,4 @@
-namespace LivePing.Bot.Infrastructure.Parameters;
+namespace LivePing.Bot.Infrastructure.Ssm;
 
 public interface IParameterStore
 {

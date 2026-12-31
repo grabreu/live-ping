@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 
 namespace LivePing.Bot.Infrastructure.Twitch;
 

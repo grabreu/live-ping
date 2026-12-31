@@ -1,5 +1,5 @@
 using System.Net;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 
 namespace LivePing.Bot.Infrastructure.Twitch;
 

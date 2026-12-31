@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Amazon.Lambda.APIGatewayEvents;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 using LivePing.Bot.Infrastructure.Telegram;
 using LivePing.Bot.Lambda.ChatCommands;
 using Microsoft.Extensions.DependencyInjection;

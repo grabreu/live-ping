@@ -1,5 +1,5 @@
 using Amazon.Lambda.APIGatewayEvents;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 using LivePing.Bot.Lambda;
 using LivePing.Bot.Lambda.ChatCommands;
 using NSubstitute;

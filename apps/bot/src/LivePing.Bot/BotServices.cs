@@ -1,6 +1,6 @@
 using Amazon.DynamoDBv2;
 using Amazon.SimpleSystemsManagement;
-using LivePing.Bot.Infrastructure.Parameters;
+using LivePing.Bot.Infrastructure.Ssm;
 using LivePing.Bot.Infrastructure.Telegram;
 using LivePing.Bot.Infrastructure.Twitch;
 using LivePing.Bot.Lambda.ChatCommands;
