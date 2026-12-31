@@ -5,24 +5,14 @@
 
 Telegram alerts when your favorite Twitch streamers go live, with Twitch EventSub webhooks on AWS serverless.
 
-Docs: [`adr`](docs/adr), [`runbooks`](docs/runbooks).
+Docs: [`adr`](docs/adr), [`architecture`](docs/architecture), [`runbooks`](docs/runbooks).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  user((User)) <--> telegram[Telegram]
-  telegram -->|webhook| gateway[API Gateway]
-  twitch[Twitch] -->|EventSub webhook| gateway
-  gateway --> commands[Telegram webhook<br/>.NET<br/>AWS Lambda]
-  gateway --> events[Twitch webhook<br/>.NET<br/>AWS Lambda]
-  commands -->|reply| telegram
-  events -->|alert| telegram
-  commands -->|create subscription| twitch
-  commands -->|save follow| dynamodb[(DynamoDB)]
-  events -->|find followers| dynamodb
-  commands & events -->|parameters| ssm[(SSM Parameter Store)]
-  ci[GitHub Actions] -->|OIDC, zip| commands & events
+  twitch[Twitch] -->|live| bot[Bot<br/>AWS Lambda] -->|alert| telegram[Telegram]
+  bot --- dynamodb[(DynamoDB)]
 ```
 
 | Component | Stack     | Path                   |
