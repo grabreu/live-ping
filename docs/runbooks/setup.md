@@ -40,7 +40,18 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws ssm put-parameter --name /live-ping/telegram/bot-token --type SecureString --value $token --region us-east-2
    ```
 
-5. Create the Twitch webhook secret, which signs every call from Twitch:
+### Twitch app
+
+5. In the [Twitch developer console](https://dev.twitch.tv/console/apps), register an application with the confidential client type. The form requires an OAuth redirect URL, which the bot does not use: `https://localhost` is enough. Then create a client secret and store both values:
+
+   ```powershell
+   $clientId = Read-Host "Client ID"
+   $clientSecret = Read-Host "Client secret"
+   aws ssm put-parameter --name /live-ping/twitch/client-id --type String --value $clientId --region us-east-2
+   aws ssm put-parameter --name /live-ping/twitch/client-secret --type SecureString --value $clientSecret --region us-east-2
+   ```
+
+6. Create the Twitch webhook secret, which signs every call from Twitch:
 
    ```powershell
    $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -48,17 +59,17 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws ssm put-parameter --name /live-ping/twitch/webhook-secret --type SecureString --value $secret --region us-east-2
    ```
 
-### Subscriptions table
+### Follows table
 
-6. Create the table of who follows which channel: partition key `streamer`, sort key `chatId`. It uses provisioned capacity, which the [free tier](https://aws.amazon.com/dynamodb/pricing/provisioned) covers up to 25 read and 25 write units:
+7. Create the table of who follows which channel: partition key `streamer` (platform and streamer id, as in `Twitch#123`), sort key `chatId`. It uses provisioned capacity, which the [free tier](https://aws.amazon.com/dynamodb/pricing/provisioned) covers up to 25 read and 25 write units:
 
    ```powershell
-   aws dynamodb create-table --table-name live-ping-subscriptions --attribute-definitions AttributeName=streamer,AttributeType=S AttributeName=chatId,AttributeType=N --key-schema AttributeName=streamer,KeyType=HASH AttributeName=chatId,KeyType=RANGE --billing-mode PROVISIONED --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 --region us-east-2
+   aws dynamodb create-table --table-name live-ping-follows --attribute-definitions AttributeName=streamer,AttributeType=S AttributeName=chatId,AttributeType=N --key-schema AttributeName=streamer,KeyType=HASH AttributeName=chatId,KeyType=RANGE --billing-mode PROVISIONED --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 --region us-east-2
    ```
 
 ### Telegram function
 
-7. Create the execution role, which writes logs, reads those parameters and reads and writes the table:
+8. Create the execution role, which writes logs, reads the parameters of both services (it creates the Twitch subscription) and writes to the table:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -85,29 +96,33 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
          "Action": "ssm:GetParameter",
          "Resource": [
            "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/telegram/webhook-secret",
-           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/telegram/bot-token"
+           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/telegram/bot-token",
+           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/twitch/client-id",
+           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/twitch/client-secret",
+           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/twitch/webhook-callback",
+           "arn:aws:ssm:us-east-2:${account}:parameter/live-ping/twitch/webhook-secret"
          ]
        }
      ]
    }
    "@ | Set-Content -Path "$env:TEMP\telegram-policy.json" -Encoding ascii
-   aws iam put-role-policy --role-name live-ping-telegram-role --policy-name read-telegram-secrets --policy-document "file://$env:TEMP\telegram-policy.json"
+   aws iam put-role-policy --role-name live-ping-telegram-role --policy-name read-parameters --policy-document "file://$env:TEMP\telegram-policy.json"
    @"
    {
      "Version": "2012-10-17",
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": ["dynamodb:PutItem", "dynamodb:Query"],
-         "Resource": "arn:aws:dynamodb:us-east-2:${account}:table/live-ping-subscriptions"
+         "Action": "dynamodb:PutItem",
+         "Resource": "arn:aws:dynamodb:us-east-2:${account}:table/live-ping-follows"
        }
      ]
    }
-   "@ | Set-Content -Path "$env:TEMP\subscriptions-policy.json" -Encoding ascii
-   aws iam put-role-policy --role-name live-ping-telegram-role --policy-name write-subscriptions --policy-document "file://$env:TEMP\subscriptions-policy.json"
+   "@ | Set-Content -Path "$env:TEMP\follows-policy.json" -Encoding ascii
+   aws iam put-role-policy --role-name live-ping-telegram-role --policy-name write-follows --policy-document "file://$env:TEMP\follows-policy.json"
    ```
 
-8. Package the code and create the function. A new role can take a few seconds to be accepted; run it again if it fails for that reason:
+9. Package the code and create the function. A new role can take a few seconds to be accepted; run it again if it fails for that reason:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -115,12 +130,12 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    dotnet tool restore
    dotnet lambda package --project-location src/LivePing.Bot --configuration Release --function-architecture x86_64 --output-package "$env:TEMP\lambda.zip"
    Pop-Location
-   aws lambda create-function --function-name live-ping-telegram --region us-east-2 --runtime dotnet10 --architectures x86_64 --memory-size 512 --timeout 15 --handler LivePing.Bot::LivePing.Bot.Functions.TelegramWebhookFunction::Handle --role "arn:aws:iam::${account}:role/live-ping-telegram-role" --zip-file "fileb://$env:TEMP\lambda.zip"
+   aws lambda create-function --function-name live-ping-telegram --region us-east-2 --runtime dotnet10 --architectures x86_64 --memory-size 512 --timeout 15 --handler LivePing.Bot::LivePing.Bot.Lambda.TelegramWebhook::Handle --role "arn:aws:iam::${account}:role/live-ping-telegram-role" --zip-file "fileb://$env:TEMP\lambda.zip"
    ```
 
 ### Twitch function
 
-9. Create the execution role, which writes logs, reads the Twitch secret and the bot token, and reads the table. It reuses the trust file of step 7:
+10. Create the execution role, which writes logs, reads the Twitch secret and the bot token, and reads the table. It reuses the trust file of step 8:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -141,7 +156,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
        {
          "Effect": "Allow",
          "Action": "dynamodb:Query",
-         "Resource": "arn:aws:dynamodb:us-east-2:${account}:table/live-ping-subscriptions"
+         "Resource": "arn:aws:dynamodb:us-east-2:${account}:table/live-ping-follows"
        }
      ]
    }
@@ -149,16 +164,16 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws iam put-role-policy --role-name live-ping-twitch-role --policy-name notify-subscribers --policy-document "file://$env:TEMP\twitch-policy.json"
    ```
 
-10. Create the function with the package of step 8:
+11. Create the function with the package of step 9:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
-   aws lambda create-function --function-name live-ping-twitch --region us-east-2 --runtime dotnet10 --architectures x86_64 --memory-size 512 --timeout 15 --handler LivePing.Bot::LivePing.Bot.Functions.TwitchWebhookFunction::Handle --role "arn:aws:iam::${account}:role/live-ping-twitch-role" --zip-file "fileb://$env:TEMP\lambda.zip"
+   aws lambda create-function --function-name live-ping-twitch --region us-east-2 --runtime dotnet10 --architectures x86_64 --memory-size 512 --timeout 15 --handler LivePing.Bot::LivePing.Bot.Lambda.TwitchWebhook::Handle --role "arn:aws:iam::${account}:role/live-ping-twitch-role" --zip-file "fileb://$env:TEMP\lambda.zip"
    ```
 
 ### API Gateway
 
-11. Create the HTTP API with the `POST /telegram` and `POST /twitch` routes and let it invoke each function. The last command prints the webhook URLs:
+12. Create the HTTP API with the `POST /telegram` and `POST /twitch` routes and let it invoke each function. The last command prints the webhook URLs:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -174,9 +189,16 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    "https://$api.execute-api.us-east-2.amazonaws.com/twitch"
    ```
 
+13. Store the Twitch webhook URL, the one that ends in `/twitch`. The bot sends it to Twitch when it creates a subscription:
+
+   ```powershell
+   $url = Read-Host "Twitch webhook URL"
+   aws ssm put-parameter --name /live-ping/twitch/webhook-callback --type String --value $url --region us-east-2
+   ```
+
 ### Deploy role
 
-12. Create the role that only the `prd` environment of this repository can assume:
+14. Create the role that only the `prd` environment of this repository can assume:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -201,7 +223,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
    aws iam create-role --role-name live-ping-deploy-role --assume-role-policy-document "file://$env:TEMP\deploy-trust.json"
    ```
 
-13. Let it update the function code and tag the function with the deployed commit. Add the ARN of each new function to `Resource`:
+15. Let it update the function code and tag the function with the deployed commit. Add the ARN of each new function to `Resource`:
 
    ```powershell
    $account = aws sts get-caller-identity --query Account --output text
@@ -225,7 +247,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 ### Deploy secret
 
-14. Before the first deploy, set the role the deploy job assumes, in the `prd` environment of the repository:
+16. Before the first deploy, set the role the deploy job assumes, in the `prd` environment of the repository:
 
    ```powershell
    gh secret set AWS_ROLE_ARN --env prd --body (aws iam get-role --role-name live-ping-deploy-role --query Role.Arn --output text)
@@ -233,7 +255,7 @@ Once, to take the project from nothing to a deployable bot on AWS. PowerShell, w
 
 ### Webhook
 
-15. Register the Telegram webhook URL of step 11. Run it again only if the URL or the secret changes. The secret is sent back on every call in the `X-Telegram-Bot-Api-Secret-Token` header (1 to 256 characters: `A-Z`, `a-z`, `0-9`, `_`, `-`):
+17. Register the Telegram webhook URL of step 12. Run it again only if the URL or the secret changes. The secret is sent back on every call in the `X-Telegram-Bot-Api-Secret-Token` header (1 to 256 characters: `A-Z`, `a-z`, `0-9`, `_`, `-`):
 
    ```powershell
    $token = Read-Host "Bot token"

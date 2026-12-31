@@ -1,24 +1,11 @@
 <Solution>
-  <Folder Name="/Subscriptions Module/">
-    <Project Path="src/LivePing.Subscriptions.Contracts/LivePing.Subscriptions.Contracts.csproj" Id="a3c400f2-d099-4461-bdd3-8492085dd3ce" />
-    <Project Path="src/LivePing.Subscriptions/LivePing.Subscriptions.csproj" Id="cb8565a5-353c-4dd8-b1b8-38b60a9d77dc" />
-    <Project Path="tests/LivePing.Subscriptions.Tests/LivePing.Subscriptions.Tests.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/LivePing.Bot/LivePing.Bot.csproj" />
   </Folder>
-  <Folder Name="/Telegram Module/">
-    <Project Path="src/LivePing.Telegram/LivePing.Telegram.csproj" Id="c4016434-d018-44f3-8686-9a406594acbb" />
-    <Project Path="tests/LivePing.Telegram.Tests/LivePing.Telegram.Tests.csproj" Id="b7dca032-9dec-4523-934f-3ee9ca36e804" />
+  <Folder Name="/tests/">
+    <Project Path="tests/LivePing.Bot.Tests/LivePing.Bot.Tests.csproj" />
   </Folder>
-  <Folder Name="/_Host/">
-    <Project Path="src/LivePing.Bot/LivePing.Bot.csproj" Id="2ca8240a-dc89-4c83-be4c-42c8b25dd938" />
-    <Project Path="tests/LivePing.Bot.Tests/LivePing.Bot.Tests.csproj" Id="fc65aa75-1f37-4eb4-a3e8-ec783a3db0b1" />
-  </Folder>
-  <Folder Name="/Twitch Module/">
-    <Project Path="src/LivePing.Twitch.Contracts/LivePing.Twitch.Contracts.csproj" />
-  </Folder>
-  <Folder Name="/_Common/">
-    <Project Path="src/LivePing.Common/LivePing.Common.csproj" Id="bba0d924-4555-4c76-a065-85cce01273af" />
-  </Folder>
-  <Folder Name="/__Solution Items/">
+  <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
   </Folder>
